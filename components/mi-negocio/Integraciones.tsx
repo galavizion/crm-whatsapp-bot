@@ -207,8 +207,7 @@ export default function Integraciones({ woo, lola }: { woo: Woo; lola: Lola }) {
               Última consulta de tu Lola: <strong>{hace(lola.ultimoContacto)}</strong>
             </p>
             <p className="text-xs text-slate-400">
-              Lola consulta seguido en tu horario laboral y cada hora fuera de él. Puedes cambiar tu
-              horario en Mi Negocio → Perfil.
+              Lola consulta cada 15 a 60 segundos entre las 7:00 y las 22:00, y cada 2 minutos por la noche.
             </p>
             <Campo label="Token de tu Lola" value={lola.token} secreto />
             <button
