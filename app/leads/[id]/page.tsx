@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { isGodUser } from "@/lib/auth/god";
 import { revalidatePath } from "next/cache";
 import {
   ArrowLeft,
@@ -100,30 +102,40 @@ export default async function LeadDetailPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: businessUser } = await supabase
-    .from("business_users")
-    .select("business_id, role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // God no pertenece a ningún negocio: ve cualquier lead con el cliente admin.
+  const isGod = isGodUser(user.email);
+  const db = isGod
+    ? createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+    : supabase;
 
-  if (!businessUser?.business_id) return <ErrorBox text="User has no business assigned." />;
+  let businessUser: { business_id: string | null; role: string | null } | null = null;
+  if (!isGod) {
+    const { data } = await supabase
+      .from("business_users")
+      .select("business_id, role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    businessUser = data;
+    if (!businessUser?.business_id) return <ErrorBox text="User has no business assigned." />;
+  }
 
-  const businessId = businessUser.business_id;
-  const isAdmin = (businessUser.role || "").toLowerCase() === "admin";
-
-  const { data: lead, error } = await supabase
+  const { data: lead, error } = await db
     .from("contactos")
     .select("*")
     .eq("id", id.trim())
     .maybeSingle();
 
   if (!lead || error) return <ErrorBox text="Lead not found." />;
+
+  const businessId = isGod ? lead.business_id : businessUser!.business_id;
+  const isAdmin = isGod || (businessUser!.role || "").toLowerCase() === "admin";
+
   if (lead.business_id !== businessId) return <ErrorBox text="Lead belongs to another business." />;
   if (!isAdmin && lead.assigned_user_id !== user.id) return <ErrorBox text="You don't have access to this lead." />;
 
   const contacto = lead as Contacto;
 
-  const { data: mensajesData } = await supabase
+  const { data: mensajesData } = await db
     .from("mensajes_recibidos")
     .select("*")
     .eq("whatsapp", contacto.whatsapp)
@@ -134,7 +146,7 @@ export default async function LeadDetailPage({ params }: Props) {
 
   let sellerOptions: SellerOption[] = [];
   if (isAdmin) {
-    const { data: sellers } = await supabase
+    const { data: sellers } = await db
       .from("business_users")
       .select("user_id, role, email")
       .eq("business_id", businessId)
