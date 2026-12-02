@@ -91,3 +91,17 @@ export async function regenerarTokenLola(): Promise<Resultado> {
   revalidatePath("/mi-negocio/integraciones");
   return { ok: true, message: "Token regenerado. Actualízalo en tu Lola." };
 }
+
+export async function desconectarMeli(): Promise<Resultado> {
+  const ctx = await contextoAdmin();
+  if (!ctx) return { ok: false, message: "Sin permiso" };
+
+  const { error } = await ctx.admin.from("meli_cuentas").delete().eq("business_id", ctx.businessId);
+  if (error) {
+    console.error("❌ desconectarMeli:", error.message);
+    return { ok: false, message: "No se pudo desconectar" };
+  }
+
+  revalidatePath("/mi-negocio/integraciones");
+  return { ok: true, message: "Mercado Libre desconectado" };
+}

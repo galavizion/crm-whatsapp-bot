@@ -22,8 +22,8 @@ function firmaValida(rawBody: string, secret: string, recibida: string): boolean
 
 function tituloVenta(total: unknown): string {
   const n = Number.parseFloat(String(total ?? ""));
-  if (!Number.isFinite(n) || n <= 0) return "Venta nueva";
-  return `Venta de $${n.toFixed(2)}`;
+  if (!Number.isFinite(n) || n <= 0) return "Venta en WooCommerce";
+  return `Venta en WooCommerce: $${n.toFixed(2)}`;
 }
 
 export async function POST(

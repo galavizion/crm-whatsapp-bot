@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, Eye, EyeOff, ShoppingCart, Radio, Store } from "lucide-react";
-import { conectarWoo, regenerarWoo, regenerarTokenLola } from "@/app/mi-negocio/integraciones/actions";
+import { conectarWoo, regenerarWoo, regenerarTokenLola, desconectarMeli } from "@/app/mi-negocio/integraciones/actions";
 
 const PUBLIC_URL = "https://www.prospekto.com.mx";
 
 type Woo = { token: string; secret: string; ultimaOrdenAt: string | null } | null;
+type Meli = { activo: boolean; ultimaOrdenAt: string | null } | null;
 type Lola = {
   token: string;
   plan: string;
@@ -91,10 +92,28 @@ function Tarjeta({
   );
 }
 
-export default function Integraciones({ woo, lola }: { woo: Woo; lola: Lola }) {
+const AVISOS_MELI: Record<string, { ok: boolean; texto: string }> = {
+  ok: { ok: true, texto: "Mercado Libre conectado. Te avisaremos de ventas y preguntas nuevas." },
+  error: { ok: false, texto: "No se pudo conectar Mercado Libre. Intenta de nuevo." },
+  ocupada: { ok: false, texto: "Esa cuenta de Mercado Libre ya está conectada a otro negocio." },
+};
+
+export default function Integraciones({
+  woo,
+  meli,
+  meliAviso,
+  lola,
+}: {
+  woo: Woo;
+  meli: Meli;
+  meliAviso: string | null;
+  lola: Lola;
+}) {
   const [pendiente, startTransition] = useTransition();
   const [verQr, setVerQr] = useState(false);
-  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(
+    meliAviso ? AVISOS_MELI[meliAviso] ?? null : null
+  );
 
   function ejecutar(accion: () => Promise<{ ok: boolean; message: string }>, confirmar?: string) {
     if (confirmar && !window.confirm(confirmar)) return;
@@ -182,6 +201,43 @@ export default function Integraciones({ woo, lola }: { woo: Woo; lola: Lola }) {
               className="text-xs text-slate-500 underline hover:text-slate-800 disabled:opacity-50"
             >
               Regenerar credenciales
+            </button>
+          </>
+        )}
+      </Tarjeta>
+
+      {/* Mercado Libre */}
+      <Tarjeta icono={<Store className="w-4 h-4" />} titulo="Mercado Libre">
+        {!meli ? (
+          <>
+            <p className="text-xs text-slate-500">
+              Conecta tu cuenta de vendedor para que Lola te avise de cada venta y de cada pregunta nueva.
+            </p>
+            <a
+              href="/api/mercadolibre/connect"
+              className="inline-block px-4 py-2 rounded-xl text-sm font-medium text-white bg-[linear-gradient(135deg,#8c7ac6_0%,#c84f92_100%)]"
+            >
+              Conectar Mercado Libre
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-slate-600">
+              <span
+                className={`inline-block w-2 h-2 rounded-full mr-1.5 ${meli.activo ? "bg-emerald-500" : "bg-amber-400"}`}
+              />
+              {meli.activo ? "Cuenta conectada" : "Pausada por soporte"} · última venta recibida:{" "}
+              <strong>{hace(meli.ultimaOrdenAt)}</strong>
+            </p>
+            <button
+              type="button"
+              disabled={pendiente}
+              onClick={() =>
+                ejecutar(desconectarMeli, "Dejarás de recibir avisos de Mercado Libre. ¿Desconectar?")
+              }
+              className="text-xs text-slate-500 underline hover:text-slate-800 disabled:opacity-50"
+            >
+              Desconectar
             </button>
           </>
         )}

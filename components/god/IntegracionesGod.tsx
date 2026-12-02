@@ -4,6 +4,7 @@ import {
   activarLola,
   desactivarLola,
   alternarWoo,
+  alternarMeli,
 } from "@/app/god/negocios/[id]/integraciones-actions";
 
 function hace(iso: string | null): string {
@@ -24,12 +25,18 @@ export default async function IntegracionesGod({ businessId }: { businessId: str
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
-  const [{ data: woo }, { data: lola }] = await Promise.all([
+  const [{ data: woo }, { data: meli }, { data: lola }] = await Promise.all([
     admin
       .from("woo_tiendas")
       .select("activo, ultima_orden_at")
       .eq("business_id", businessId)
       .order("id", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("meli_cuentas")
+      .select("activo, ultima_orden_at")
+      .eq("business_id", businessId)
       .limit(1)
       .maybeSingle(),
     admin
@@ -72,6 +79,32 @@ export default async function IntegracionesGod({ businessId }: { businessId: str
                 className={`${btn} ${woo.activo ? "bg-rose-50 text-rose-600 hover:bg-rose-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`}
               >
                 {woo.activo ? "Pausar" : "Reanudar"}
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {/* Mercado Libre */}
+      <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 space-y-2">
+        <p className="text-sm font-medium text-slate-800">Mercado Libre</p>
+        {!meli ? (
+          <p className="text-xs text-slate-500">
+            El cliente aún no conecta su cuenta (lo hace desde Mi Negocio → Integraciones).
+          </p>
+        ) : (
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-xs text-slate-600">
+              {meli.activo ? "Activa" : "Pausada"} · última venta: <strong>{hace(meli.ultima_orden_at)}</strong>
+            </p>
+            <form action={alternarMeli}>
+              <input type="hidden" name="businessId" value={businessId} />
+              <input type="hidden" name="activo" value={String(meli.activo)} />
+              <button
+                type="submit"
+                className={`${btn} ${meli.activo ? "bg-rose-50 text-rose-600 hover:bg-rose-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`}
+              >
+                {meli.activo ? "Pausar" : "Reanudar"}
               </button>
             </form>
           </div>

@@ -86,3 +86,21 @@ export async function alternarWoo(formData: FormData) {
   if (error) console.error("❌ alternarWoo:", error.message);
   revalidatePath(`/god/negocios/${businessId}`);
 }
+
+// Pausa o reanuda las notificaciones de Mercado Libre del negocio (sin desconectar la cuenta).
+export async function alternarMeli(formData: FormData) {
+  const admin = await contextoGod();
+  if (!admin) return;
+
+  const businessId = String(formData.get("businessId") || "");
+  const activo = formData.get("activo") === "true";
+  if (!businessId) return;
+
+  const { error } = await admin
+    .from("meli_cuentas")
+    .update({ activo: !activo })
+    .eq("business_id", businessId);
+
+  if (error) console.error("❌ alternarMeli:", error.message);
+  revalidatePath(`/god/negocios/${businessId}`);
+}
